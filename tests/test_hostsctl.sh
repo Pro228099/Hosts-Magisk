@@ -91,9 +91,9 @@ ctl add block-subs subs.example.com >/dev/null
 has "$(ctl list)" "$(printf 'B\t0.0.0.0\tsubs.example.com')" "subs base"
 has "$(ctl list)" "$(printf 'B\t0.0.0.0\twww.subs.example.com')" "subs www"
 has "$(ctl list)" "$(printf 'B\t0.0.0.0\tapi.subs.example.com')" "subs api"
-eq "$(ctl list | grep -c 'subs.example.com')" 12 "subs adds 12 entries"
+eq "$(ctl list | grep -c 'subs.example.com')" 84 "subs adds 84 entries"
 ctl add block-subs subs.example.com >/dev/null
-eq "$(ctl list | grep -c 'subs.example.com')" 12 "subs idempotent"
+eq "$(ctl list | grep -c 'subs.example.com')" 84 "subs idempotent"
 ctl add map 10.9.9.9 move.example.com >/dev/null
 ctl add block-subs move.example.com >/dev/null
 hasnt "$(ctl list)" "$(printf 'M\t10.9.9.9\tmove.example.com')" "subs replaces map"

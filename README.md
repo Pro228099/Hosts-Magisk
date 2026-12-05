@@ -54,8 +54,9 @@
 - `ads.example.com` блокируется как обычный домен.
 - `*.example.com` — звёздочка отбрасывается, блокируется `example.com`.
   Настоящего wildcard нет: поддомены нужно добавлять явно. Галочка
-  «добавить частые поддомены» дописывает `www`, `m`, `mobile`, `api`, `cdn`,
-  `static`, `img`, `images`, `media`, `assets`, `app` — это не все поддомены.
+  «добавить частые поддомены» дописывает 83 частых имён:
+  `www m mobile wap api cdn static img images media assets app ads ad adsrv adserver tracking tracker analytics telemetry beacon beacons pixel stats metrics secure login account auth sso mail smtp imap pop webmail files download downloads upload uploads store shop pay payment checkout blog news forum support help docs wiki dev test staging beta admin panel dashboard portal video stream live tv music play search maps chat ws socket push notify gateway edge origin proxy vpn remote ns1 ns2 dns mx`
+  — это не все поддомены.
 - `https://example.com/page` — берётся только домен `example.com`, путь
   игнорируется. Отдельную страницу через `hosts` заблокировать нельзя.
 

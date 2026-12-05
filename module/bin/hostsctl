@@ -11,7 +11,7 @@ TARGET_CACHE=$CONF_DIR/target
 MODULES_DIR=$ADB_DIR/modules
 BEGIN_MARK='# >>> hosts_magisk >>>'
 END_MARK='# <<< hosts_magisk <<<'
-SUBDOMAIN_PREFIXES='www m mobile api cdn static img images media assets app'
+SUBDOMAIN_PREFIXES='www m mobile wap api cdn static img images media assets app ads ad adsrv adserver tracking tracker analytics telemetry beacon beacons pixel stats metrics secure login account auth sso mail smtp imap pop webmail files download downloads upload uploads store shop pay payment checkout blog news forum support help docs wiki dev test staging beta admin panel dashboard portal video stream live tv music play search maps chat ws socket push notify gateway edge origin proxy vpn remote ns1 ns2 dns mx'
 
 err() { printf '%s\n' "$*" >&2; }
 die() { err "$*"; exit 1; }
