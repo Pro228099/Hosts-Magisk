@@ -1,0 +1,7 @@
+id=hosts_magisk
+name=Hosts Magisk
+version=v1.0.0
+versionCode=10000
+author=Pro228099
+description=Редактор systemless hosts: блокировка домена (0.0.0.0) и перенаправление на любой IP через WebUI.
+updateJson=https://raw.githubusercontent.com/Pro228099/Hosts-Magisk/main/update.json

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Hosts Magisk</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">H</div>
+      <div class="brand-text">
+        <h1>Hosts Magisk</h1>
+        <p class="sub" id="status-line">Загрузка…</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="refresh" type="button" title="Обновить" aria-label="Обновить">&#8635;</button>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    <span id="banner-text"></span>
+    <button id="banner-action" class="btn small" type="button" hidden></button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="block" type="button" role="tab">Блокировка</button>
+    <button class="tab" data-tab="map" type="button" role="tab">Перенаправление</button>
+    <button class="tab" data-tab="file" type="button" role="tab">Файл</button>
+  </nav>
+
+  <main>
+    <section id="tab-block" class="panel">
+      <form id="block-form" class="card add-form" autocomplete="off">
+        <label class="field">
+          <input id="block-input" type="text" inputmode="url" spellcheck="false"
+                 placeholder="введите домен для блокировки" aria-label="Домен для блокировки">
+        </label>
+        <button class="btn primary" type="submit">Заблокировать</button>
+      </form>
+      <p class="hint">Домен будет перенаправлен на <code>0.0.0.0</code>.</p>
+      <ul id="block-list" class="list"></ul>
+      <details class="bulk">
+        <summary>Вставить список</summary>
+        <textarea id="block-bulk" rows="6" spellcheck="false"
+                  placeholder="ads.example.com&#10;tracker.example.org"></textarea>
+        <div class="bulk-actions">
+          <button class="btn" id="block-bulk-add" type="button">Добавить все</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="tab-map" class="panel" hidden>
+      <form id="map-form" class="card add-form" autocomplete="off">
+        <label class="field">
+          <input id="map-ip" type="text" inputmode="decimal" spellcheck="false"
+                 placeholder="IP-адрес" value="127.0.0.1" aria-label="IP-адрес">
+        </label>
+        <label class="field">
+          <input id="map-domain" type="text" inputmode="url" spellcheck="false"
+                 placeholder="домен" aria-label="Домен">
+        </label>
+        <button class="btn primary" type="submit">Добавить</button>
+      </form>
+      <p class="hint">Перенаправление домена на указанный IP, например на локальный сервер.</p>
+      <ul id="map-list" class="list"></ul>
+      <details class="bulk">
+        <summary>Вставить список</summary>
+        <textarea id="map-bulk" rows="6" spellcheck="false"
+                  placeholder="127.0.0.1 local.example.com&#10;10.0.0.5 nas.example.lan"></textarea>
+        <div class="bulk-actions">
+          <button class="btn" id="map-bulk-add" type="button">Добавить все</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="tab-file" class="panel" hidden>
+      <div class="card">
+        <div class="row">
+          <span class="label">Файл</span>
+          <code class="path" id="file-path">—</code>
+        </div>
+        <div class="row">
+          <span class="label">SHA-256</span>
+          <code class="sha" id="file-sha">—</code>
+        </div>
+        <div class="row-actions">
+          <button class="btn small" id="copy-sha" type="button">Копировать SHA-256</button>
+          <button class="btn small" id="copy-raw" type="button">Копировать файл</button>
+        </div>
+      </div>
+      <pre id="file-raw" class="raw">—</pre>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="foot-info"></span>
+  </footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+</body>
+</html>
