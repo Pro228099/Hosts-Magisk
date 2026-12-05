@@ -144,5 +144,46 @@ cp "$file" "$HOSTS_SYS_HOSTS"
 eq "$(jget "$(ctl status)" live)" 1 "live after sync"
 eq "$(ctl apply)" "live" "apply reports live when equal"
 
+
+# --- версия / установка / action ---
+eq "$(ctl version)" "v1.1.0" "version command"
+eq "$(jget "$(ctl status)" version)" "v1.1.0" "status version"
+
+mkdir -p "$TMP/bin"
+{
+  printf '#!/bin/sh\n'
+  printf 'echo "magisk $*" >> "%s"\n' "$TMP/magisk.log"
+  printf 'exit 0\n'
+} > "$TMP/bin/magisk"
+chmod +x "$TMP/bin/magisk"
+
+zipf=$TMP/fake.zip
+printf 'PK\003\004fake' > "$zipf"
+out=$(PATH="$TMP/bin:$PATH" ctl install-zip "$zipf")
+eq "$out" "ok" "install-zip ok"
+has "$(cat "$TMP/magisk.log")" "--install-module $zipf" "install-zip calls magisk"
+
+notzip=$TMP/notzip.bin
+printf 'not a zip' > "$notzip"
+if PATH="$TMP/bin:$PATH" ctl install-zip "$notzip" >/dev/null 2>&1; then
+  bad "non-zip install accepted"
+else
+  ok
+fi
+
+cat > "$TMP/update.json" <<EOF
+{"version":"v9.9.9","versionCode":20000,"zipUrl":"file://$zipf"}
+EOF
+out=$(PATH="$TMP/bin:$PATH" HOSTS_UPDATE_JSON="file://$TMP/update.json" ctl update-action)
+has "$out" "Доступна версия: v9.9.9" "action sees update"
+has "$out" "Готово: v9.9.9" "action installs update"
+has "$(cat "$TMP/magisk.log")" "--install-module" "action calls installer"
+
+cat > "$TMP/update2.json" <<EOF
+{"version":"v1.1.0","versionCode":10100,"zipUrl":"file://$zipf"}
+EOF
+out=$(PATH="$TMP/bin:$PATH" HOSTS_UPDATE_JSON="file://$TMP/update2.json" ctl update-action)
+has "$out" "Обновлений нет" "action up-to-date"
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

@@ -22,8 +22,15 @@
   частых поддоменов (`www m mobile api cdn static img images media assets app`).
   В UI галочка «добавить частые поддомены», `*.` отбрасывается, путь из ссылки
   игнорируется; в интерфейсе есть пояснение, что это не wildcard.
-- Тесты: `sh tests/test_hostsctl.sh` (59), `node tests/test_ui.js` (31),
+- Тесты: `sh tests/test_hostsctl.sh` (68), `node tests/test_ui.js` (31),
   `shellcheck -s sh`, `actionlint`, headless chromium с mock `ksu`.
+- **Обновление — НЕ в WebUI** (пользователь поправил): нужна кнопка в самом
+  менеджере. Native Update = `updateJson`; Magisk/KSU показывают её только
+  если `versionCode` в update.json БОЛЬШЕ установленного. Плюс `action.sh`
+  (Action ⚡) → `hostsctl update-action`: качает update.json/zip через
+  curl/wget/busybox, ставит `magisk --install-module` / `ksud module install` /
+  `apd module install`; если HTTPS-загрузчика нет — открывает релиз.
+  v1.1.0 / versionCode 10100.
 - Релиз: CI на push в main; тег = `version` из module.prop (v1.0.0); zip
   `Hosts-Magisk-<version>.zip`; update.json синхронизирован.
 - **`actions/checkout@v4` НЕ работает с sha256-репо**: падает
