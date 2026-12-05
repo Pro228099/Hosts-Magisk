@@ -13,7 +13,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (sha256-safe)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth=1 --branch "${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" \
+            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            git fetch -q --depth=1 origin "refs/pull/${{ github.event.pull_request.number }}/merge"
+            git checkout -q --detach FETCH_HEAD
+          fi
+          git remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"
 
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
@@ -45,9 +55,13 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout (sha256-safe)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth=1 --branch "${GITHUB_REF_NAME}" \
+            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"
 
       - name: Install zip
         run: sudo apt-get update && sudo apt-get install -y zip
@@ -57,10 +71,13 @@ jobs:
 
       - name: Read version
         id: ver
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           VERSION=$(sed -n 's/^version=//p' module/module.prop)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+          if curl -sf -H "Authorization: Bearer ${TOKEN}" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/git/ref/tags/${VERSION}" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
