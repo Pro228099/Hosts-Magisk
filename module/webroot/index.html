@@ -38,9 +38,18 @@
           <input id="block-input" type="text" inputmode="url" spellcheck="false"
                  placeholder="введите домен для блокировки" aria-label="Домен для блокировки">
         </label>
+        <label class="check">
+          <input type="checkbox" id="block-subs">
+          <span>добавить частые поддомены (www, m, api…)</span>
+        </label>
         <button class="btn primary" type="submit">Заблокировать</button>
       </form>
-      <p class="hint">Домен будет перенаправлен на <code>0.0.0.0</code>.</p>
+      <p class="hint">Домен уйдёт на <code>0.0.0.0</code>. Поддомен указывайте явно —
+        <code>ads.example.com</code>. Из ссылки берётся только домен: путь
+        <code>/page</code> hosts не блокирует.</p>
+      <p class="hint muted">hosts не умеет <code>*.домен</code> и отдельные
+        страницы. Галочка «поддомены» добавляет только частые (www, m, api…),
+        а не все.</p>
       <ul id="block-list" class="list"></ul>
       <details class="bulk">
         <summary>Вставить список</summary>
@@ -82,12 +91,7 @@
           <span class="label">Файл</span>
           <code class="path" id="file-path">—</code>
         </div>
-        <div class="row">
-          <span class="label">SHA-256</span>
-          <code class="sha" id="file-sha">—</code>
-        </div>
         <div class="row-actions">
-          <button class="btn small" id="copy-sha" type="button">Копировать SHA-256</button>
           <button class="btn small" id="copy-raw" type="button">Копировать файл</button>
         </div>
       </div>

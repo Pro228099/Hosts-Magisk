@@ -76,13 +76,28 @@ has "$(ctl list)" "$(printf 'B\t::\tblock6.example.com')" "ipv6 block classified
 # --- нормализация ---
 ctl add block "https://Example.com:8080/path?q=1" >/dev/null
 has "$(ctl list)" "$(printf 'B\t0.0.0.0\texample.com')" "url normalized"
+ctl add block "*.wild.example.com" >/dev/null
+has "$(ctl list)" "$(printf 'B\t0.0.0.0\twild.example.com')" "leading *. stripped"
 
 # --- валидация ---
 if ctl add block "not a domain" >/dev/null 2>&1; then bad "invalid domain accepted"; else ok; fi
-if ctl add block "*.example.com" >/dev/null 2>&1; then bad "wildcard accepted"; else ok; fi
+if ctl add block "a*.example.com" >/dev/null 2>&1; then bad "inner wildcard accepted"; else ok; fi
 if ctl add map "999.1.1.1" x.example.com >/dev/null 2>&1; then bad "invalid ip accepted"; else ok; fi
 if ctl add map "1.2.3.4" "" >/dev/null 2>&1; then bad "empty domain accepted"; else ok; fi
 if ctl add map "1.2.3.4" "bad_domain" >/dev/null 2>&1; then bad "no-dot domain accepted"; else ok; fi
+
+# --- поддомены ---
+ctl add block-subs subs.example.com >/dev/null
+has "$(ctl list)" "$(printf 'B\t0.0.0.0\tsubs.example.com')" "subs base"
+has "$(ctl list)" "$(printf 'B\t0.0.0.0\twww.subs.example.com')" "subs www"
+has "$(ctl list)" "$(printf 'B\t0.0.0.0\tapi.subs.example.com')" "subs api"
+eq "$(ctl list | grep -c 'subs.example.com')" 12 "subs adds 12 entries"
+ctl add block-subs subs.example.com >/dev/null
+eq "$(ctl list | grep -c 'subs.example.com')" 12 "subs idempotent"
+ctl add map 10.9.9.9 move.example.com >/dev/null
+ctl add block-subs move.example.com >/dev/null
+hasnt "$(ctl list)" "$(printf 'M\t10.9.9.9\tmove.example.com')" "subs replaces map"
+has "$(ctl list)" "$(printf 'B\t0.0.0.0\tmove.example.com')" "subs blocks base"
 
 # --- удаление ---
 ctl remove nas.example.lan >/dev/null
@@ -112,8 +127,7 @@ eq "$(ctl list)" "" "clear all empties list"
 eq "$(cat "$file")" "$(cat "$HOSTS_SYS_HOSTS")" "clear all restores base"
 hasnt "$(cat "$file")" "# >>> hosts_magisk >>>" "markers removed when empty"
 
-# --- sha256 / raw / path ---
-eq "$(ctl sha256)" "$(sha256sum "$file" | awk '{print $1}')" "sha256 matches sha256sum"
+# --- raw / path ---
 has "$(ctl raw)" "127.0.0.1 localhost" "raw output"
 eq "$(ctl path)" "$file" "path output"
 

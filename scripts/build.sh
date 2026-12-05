@@ -1,5 +1,5 @@
 #!/bin/sh
-# Собирает установочный zip и SHA256SUMS.
+# Собирает установочный zip.
 set -eu
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -14,9 +14,5 @@ rm -f "$OUT"
 (
   cd "$ROOT/module"
   zip -r9 "$OUT" . -x '.*' -x '*/.*' >/dev/null
-)
-(
-  cd "$ROOT"
-  sha256sum "Hosts-Magisk-$VERSION.zip" > SHA256SUMS
 )
 printf '%s\n' "$OUT"

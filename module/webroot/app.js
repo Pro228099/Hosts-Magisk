@@ -6,10 +6,21 @@
   function normalizeDomain(raw) {
     var d = String(raw == null ? '' : raw).trim().toLowerCase();
     d = d.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');
+    d = d.replace(/^\*\./, '');
     d = d.split(/[\/?#]/)[0];
     d = d.replace(/:\d+$/, '');
     d = d.replace(/\.+$/, '');
     return d;
+  }
+
+  function analyzeBlockInput(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    var withoutScheme = text.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
+    return {
+      domain: normalizeDomain(text),
+      wildcard: /^\*\./.test(withoutScheme),
+      path: /[\/?#]/.test(withoutScheme)
+    };
   }
 
   function validDomain(d) {
@@ -73,6 +84,7 @@
       module.exports = {
         normalizeDomain: normalizeDomain,
         validDomain: validDomain,
+        analyzeBlockInput: analyzeBlockInput,
         validIpv4: validIpv4,
         validIpv6: validIpv6,
         validIp: validIp,
@@ -328,7 +340,6 @@
     if (!nm) mapList.appendChild(empty('Нет перенаправлений'));
 
     $('file-path').textContent = st.path || '—';
-    $('file-sha').textContent = st.sha256 || '—';
     $('foot-info').textContent = st.exists
       ? (st.live ? 'Применено' : 'Не применено')
       : 'Модуль не найден';
@@ -363,10 +374,8 @@
   }
 
   function loadFile() {
-    return Promise.all([ctl('raw'), ctl('sha256')]).then(function (r) {
-      $('file-raw').textContent = r[0] || '(пусто)';
-      $('file-sha').textContent = (r[1] || '').trim() || '—';
-      if (state.status) state.status.sha256 = (r[1] || '').trim();
+    return ctl('raw').then(function (out) {
+      $('file-raw').textContent = out || '(пусто)';
     }).catch(function (e) {
       $('file-raw').textContent = 'Ошибка: ' + e.message;
     });
@@ -455,14 +464,22 @@
   function initForms() {
     $('block-form').addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var dom = normalizeDomain($('block-input').value);
-      if (!validDomain(dom)) {
+      var info = analyzeBlockInput($('block-input').value);
+      if (!validDomain(info.domain)) {
         toast('Некорректный домен', 'err');
         return;
       }
+      var withSubs = $('block-subs').checked;
+      var cmd = withSubs
+        ? 'add block-subs ' + shQuote(info.domain)
+        : 'add block ' + shQuote(info.domain);
+      var msg = 'Заблокировано: ' + info.domain;
+      if (withSubs) msg += ' + частые поддомены';
+      if (info.wildcard) msg += ' (hosts не умеет *, блокирую точное имя)';
+      if (info.path) msg += ' (путь игнорируется)';
       run(function () {
-        return ctl('add block ' + shQuote(dom));
-      }, 'Заблокировано: ' + dom).then(function () {
+        return ctl(cmd);
+      }, msg).then(function () {
         $('block-input').value = '';
       });
     });
@@ -499,11 +516,6 @@
       }, 'Обновлено');
     });
 
-    $('copy-sha').addEventListener('click', function () {
-      copyText($('file-sha').textContent).then(function () {
-        toast('SHA-256 скопирован');
-      });
-    });
     $('copy-raw').addEventListener('click', function () {
       copyText($('file-raw').textContent).then(function () {
         toast('Файл скопирован');

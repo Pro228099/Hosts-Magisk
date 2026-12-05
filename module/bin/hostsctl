@@ -11,6 +11,7 @@ TARGET_CACHE=$CONF_DIR/target
 MODULES_DIR=$ADB_DIR/modules
 BEGIN_MARK='# >>> hosts_magisk >>>'
 END_MARK='# <<< hosts_magisk <<<'
+SUBDOMAIN_PREFIXES='www m mobile api cdn static img images media assets app'
 
 err() { printf '%s\n' "$*" >&2; }
 die() { err "$*"; exit 1; }
@@ -22,36 +23,17 @@ hostsctl — управление systemless hosts
   status                     состояние в JSON
   list                       записи: B|M <TAB> ip <TAB> домен
   add block <домен>          заблокировать (0.0.0.0)
+  add block-subs <домен>     блок + частые поддомены (www, m, api…)
   add map <ip> <домен>       перенаправить на ip
   remove <домен>             удалить запись
   clear block|map|all        очистить список
   import block|map <base64>  массовый импорт (по строке на запись)
-  sha256                     SHA-256 файла hosts
   raw                        содержимое файла hosts
   path                       путь к файлу hosts
   ensure                     создать hosts-модуль, если его нет
   enable                     снять флаг disable с hosts-модуля
   apply                      применить сейчас (bind mount), если нужно
 EOF
-}
-
-sha256_file() {
-  f=${1:-}
-  if [ -z "$f" ] || [ ! -f "$f" ]; then
-    printf '\n'
-    return 0
-  fi
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$f" | awk '{ print $1 }'
-  elif command -v openssl >/dev/null 2>&1; then
-    openssl dgst -sha256 "$f" | awk '{ print $NF }'
-  elif command -v toybox >/dev/null 2>&1; then
-    toybox sha256sum "$f" | awk '{ print $1 }'
-  elif command -v busybox >/dev/null 2>&1; then
-    busybox sha256sum "$f" | awk '{ print $1 }'
-  else
-    printf '\n'
-  fi
 }
 
 decode_b64() {
@@ -193,7 +175,7 @@ make_tmpdir() {
 }
 
 normalize_domain() {
-  nd=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s#^[a-z][a-z0-9+.-]*://##; s#[/?#].*$##; s#:[0-9]*$##; s#\.*$##')
+  nd=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s#^[a-z][a-z0-9+.-]*://##; s#^\*\.##; s#[/?#].*$##; s#:[0-9]*$##; s#\.*$##')
   printf '%s' "$nd"
 }
 
@@ -257,7 +239,6 @@ cmd_status() {
   [ -n "$t" ] && [ -f "$t" ] && exists=1
   blocked=0
   mapped=0
-  sha=""
   live=0
   disabled=0
   provider=none
@@ -268,7 +249,6 @@ cmd_status() {
       END { printf "%d %d", b + 0, m + 0 }')
     blocked=${counts%% *}
     mapped=${counts##* }
-    sha=$(sha256_file "$t")
     if [ "$t" = "$SYS_HOSTS" ]; then
       live=1
     elif [ -f "$SYS_HOSTS" ] && cmp -s "$t" "$SYS_HOSTS" 2>/dev/null; then
@@ -289,8 +269,8 @@ cmd_status() {
         ;;
     esac
   fi
-  printf '{"ok":true,"path":"%s","exists":%s,"live":%s,"disabled":%s,"blocked":%s,"mapped":%s,"sha256":"%s","provider":"%s"}\n' \
-    "$t" "$exists" "$live" "$disabled" "$blocked" "$mapped" "$sha" "$provider"
+  printf '{"ok":true,"path":"%s","exists":%s,"live":%s,"disabled":%s,"blocked":%s,"mapped":%s,"provider":"%s"}\n' \
+    "$t" "$exists" "$live" "$disabled" "$blocked" "$mapped" "$provider"
 }
 
 cmd_list() {
@@ -317,6 +297,32 @@ cmd_add_block() {
   d=$(make_tmpdir)
   list_entries "$t" | awk -F'\t' -v h="$dom" '$2 != h' > "$d/entries"
   printf '0.0.0.0 %s\n' "$dom" >> "$d/entries"
+  write_entries "$t" "$d"
+  rm -rf "$d"
+  printf 'ok\n'
+}
+
+cmd_add_block_subs() {
+  raw=${1:-}
+  [ -n "$raw" ] || die "введите домен"
+  dom=$(normalize_domain "$raw")
+  valid_domain "$dom" || die "некорректный домен: $raw"
+  t=$(target_or_create)
+  d=$(make_tmpdir)
+  list_entries "$t" > "$d/entries"
+  awk -v dom="$dom" -v subs="$SUBDOMAIN_PREFIXES" '
+    BEGIN {
+      n = split(subs, s, " ")
+      add[dom] = 1
+      for (i = 1; i <= n; i++) add[s[i] "." dom] = 1
+    }
+    !($2 in add)
+    END {
+      printf "0.0.0.0 %s\n", dom
+      for (i = 1; i <= n; i++) printf "0.0.0.0 %s.%s\n", s[i], dom
+    }
+  ' "$d/entries" > "$d/entries.new"
+  mv "$d/entries.new" "$d/entries"
   write_entries "$t" "$d"
   rm -rf "$d"
   printf 'ok\n'
@@ -430,10 +436,6 @@ cmd_import() {
   printf 'added=%s skipped=%s\n' "$added" "$skipped"
 }
 
-cmd_sha256() {
-  sha256_file "$(target_or_create)"
-}
-
 cmd_raw() {
   cat "$(target_or_create)"
 }
@@ -491,6 +493,7 @@ case "$cmd" in
     fi
     case "$sub" in
       block) cmd_add_block "${1:-}" ;;
+      block-subs) cmd_add_block_subs "${1:-}" ;;
       map) cmd_add_map "${1:-}" "${2:-}" ;;
       *) die "add block|map" ;;
     esac
@@ -504,7 +507,6 @@ case "$cmd" in
     fi
     cmd_import "$sub" "${1:-}"
     ;;
-  sha256) cmd_sha256 ;;
   raw) cmd_raw ;;
   path) cmd_path ;;
   ensure) cmd_ensure ;;

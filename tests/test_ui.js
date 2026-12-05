@@ -22,6 +22,12 @@ t('normalizeDomain strips scheme', () => assert.strictEqual(ui.normalizeDomain('
 t('normalizeDomain strips port', () => assert.strictEqual(ui.normalizeDomain('a.example.com:8080'), 'a.example.com'));
 t('normalizeDomain strips trailing dot', () => assert.strictEqual(ui.normalizeDomain('a.example.com.'), 'a.example.com'));
 t('normalizeDomain trims spaces', () => assert.strictEqual(ui.normalizeDomain('  a.example.com  '), 'a.example.com'));
+t('normalizeDomain strips leading *.', () => assert.strictEqual(ui.normalizeDomain('*.a.example.com'), 'a.example.com'));
+
+t('analyzeBlockInput plain', () => assert.deepStrictEqual(ui.analyzeBlockInput('example.com'), { domain: 'example.com', wildcard: false, path: false }));
+t('analyzeBlockInput wildcard', () => assert.deepStrictEqual(ui.analyzeBlockInput('*.example.com'), { domain: 'example.com', wildcard: true, path: false }));
+t('analyzeBlockInput url path', () => assert.deepStrictEqual(ui.analyzeBlockInput('https://example.com/page'), { domain: 'example.com', wildcard: false, path: true }));
+t('analyzeBlockInput scheme wildcard path', () => assert.deepStrictEqual(ui.analyzeBlockInput('https://*.example.com/x'), { domain: 'example.com', wildcard: true, path: true }));
 
 t('validDomain accepts normal', () => assert.ok(ui.validDomain('ads.example.com')));
 t('validDomain accepts subdomain', () => assert.ok(ui.validDomain('a.b.example.co.uk')));

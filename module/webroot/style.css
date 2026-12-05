@@ -206,6 +206,21 @@ h1 {
   display: block;
 }
 
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 input[type="text"],
 textarea {
   width: 100%;
@@ -261,6 +276,10 @@ textarea {
   margin: 0;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+.hint.muted {
+  opacity: 0.85;
 }
 
 code {
@@ -390,8 +409,7 @@ code {
   font-size: 12px;
 }
 
-.path,
-.sha {
+.path {
   overflow-wrap: anywhere;
   font-size: 12.5px;
 }

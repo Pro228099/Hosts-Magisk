@@ -16,7 +16,13 @@
   `[hidden]{display:none!important}`, иначе видны все вкладки/пустой баннер.
 - В sh `valid_domain` НЕ должна использовать переменную `d` — она глобальная и
   затирала tmp-dir в `import` (ловилось тестом). Так же `valid_ip` → `vip`.
-- Тесты: `sh tests/test_hostsctl.sh` (52), `node tests/test_ui.js` (26),
+- **«sha-256» у пользователя = формат git-репо, НЕ фича.** SHA-256 из модуля
+  убран (UI, `sha256` команда, SHA256SUMS в релизе).
+- hosts не умеет wildcard и пути. Есть `add block-subs <домен>`: база + 11
+  частых поддоменов (`www m mobile api cdn static img images media assets app`).
+  В UI галочка «добавить частые поддомены», `*.` отбрасывается, путь из ссылки
+  игнорируется; в интерфейсе есть пояснение, что это не wildcard.
+- Тесты: `sh tests/test_hostsctl.sh` (59), `node tests/test_ui.js` (31),
   `shellcheck -s sh`, `actionlint`, headless chromium с mock `ksu`.
 - Релиз: CI на push в main; тег = `version` из module.prop (v1.0.0); zip
   `Hosts-Magisk-<version>.zip` + SHA256SUMS; update.json синхронизирован.
