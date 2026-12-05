@@ -25,7 +25,13 @@
 - Тесты: `sh tests/test_hostsctl.sh` (59), `node tests/test_ui.js` (31),
   `shellcheck -s sh`, `actionlint`, headless chromium с mock `ksu`.
 - Релиз: CI на push в main; тег = `version` из module.prop (v1.0.0); zip
-  `Hosts-Magisk-<version>.zip` + SHA256SUMS; update.json синхронизирован.
+  `Hosts-Magisk-<version>.zip`; update.json синхронизирован.
+- **`actions/checkout@v4` НЕ работает с sha256-репо**: падает
+  `fatal: couldn't find remote ref <64hex>`. Замена — ручной
+  `git clone --depth=1 --branch ...` с `x-access-token:${GITHUB_TOKEN}`;
+  для PR — `git fetch origin refs/pull/N/merge`; наличие тега проверять
+  через API `/git/ref/tags/<tag>`, а не локальным `git rev-parse`.
+- v1.0.0 опубликован (release + asset 15372 б), CI зелёный, в zip 83 поддомена.
 
 ---
 
